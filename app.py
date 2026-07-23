@@ -1,5 +1,8 @@
 import streamlit as st
 
+from src.insights import generate_insights
+
+
 import plotly.express as px
 from src.budget import (
     load_budget,
@@ -14,6 +17,7 @@ from src.analysis import (
     monthly_cashflow_summary,
     filter_by_month,
     filter_by_category,
+    largest_transactions,
     top_transactions,
 )
 
@@ -48,6 +52,8 @@ budget_comparison = budget_vs_actual(
     budget_df,
     df,
 )
+largest_expenses = largest_transactions(df)
+
 display_budget = budget_comparison.copy()
 
 display_budget["Variance %"] = (
@@ -78,6 +84,13 @@ df = filter_by_category(
     selected_category,
 )
 summary = calculate_summary(df)
+
+financial_insights = generate_insights(
+    summary,
+    budget_comparison,
+    largest_expenses,
+)
+
 
 # KPI Cards
 col1, col2, col3, col4 = st.columns(4)
@@ -172,3 +185,11 @@ st.dataframe(
         
     },
 )
+st.subheader("Financial Insights")
+
+with st.container(border=True):
+
+    st.markdown("### 📊 Executive Summary")
+
+    for insight in financial_insights:
+        st.markdown(f"- {insight}")

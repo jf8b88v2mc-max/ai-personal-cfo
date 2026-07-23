@@ -104,3 +104,23 @@ def filter_by_category(
     return dataframe[
         dataframe["Category"] == category
     ]
+
+def largest_transactions(df, limit=3):
+    """
+    Return the largest expense transactions.
+    """
+
+    expenses = (
+        df[df["Expense"] > 0]
+        .sort_values("Expense", ascending=False)
+        .head(limit)
+    )
+
+    return expenses[
+        [
+            "Date",
+            "Description",
+            "Category",
+            "Expense",
+        ]
+    ]

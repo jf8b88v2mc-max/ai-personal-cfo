@@ -15,11 +15,11 @@ def calculate_summary(dataframe: pd.DataFrame) -> dict:
     )
 
     return {
-    "total_income": float(total_income),
-    "total_expenses": float(total_expenses),
-    "net_cash_flow": float(net_cash_flow),
-    "savings_rate": float(savings_rate),
-}
+        "total_income": float(total_income),
+        "total_expenses": float(total_expenses),
+        "net_cash_flow": float(net_cash_flow),
+        "savings_rate": float(savings_rate),
+    }
 
 
 def category_summary(dataframe: pd.DataFrame) -> pd.DataFrame:
@@ -37,3 +37,70 @@ def category_summary(dataframe: pd.DataFrame) -> pd.DataFrame:
     )
 
     return summary
+
+
+def monthly_cashflow_summary(
+    dataframe: pd.DataFrame,
+) -> pd.DataFrame:
+    """Summarise income, expenses and net cash flow by month."""
+
+    summary = (
+        dataframe.groupby("Month", as_index=False)
+        .agg(
+            Income=("Income", "sum"),
+            Expenses=("Expense", "sum"),
+        )
+        .sort_values("Month")
+    )
+
+    summary["Net Cash Flow"] = (
+        summary["Income"] - summary["Expenses"]
+    )
+
+    return summary
+
+def filter_by_month(
+    dataframe: pd.DataFrame,
+    month: str,
+) -> pd.DataFrame:
+    """Return transactions for the selected month."""
+
+    if month == "All":
+        return dataframe
+
+    return dataframe[
+        dataframe["Month"] == month
+    ]
+
+def top_transactions(
+    dataframe: pd.DataFrame,
+    limit: int = 10,
+) -> pd.DataFrame:
+    """Return the largest expense transactions."""
+
+    return (
+        dataframe[dataframe["Expense"] > 0]
+        .sort_values("Expense", ascending=False)
+        .head(limit)
+        [
+            [
+                "Date",
+                "Description",
+                "Category",
+                "Expense",
+            ]
+        ]
+    )
+
+def filter_by_category(
+    dataframe: pd.DataFrame,
+    category: str,
+) -> pd.DataFrame:
+    """Return transactions for the selected category."""
+
+    if category == "All":
+        return dataframe
+
+    return dataframe[
+        dataframe["Category"] == category
+    ]

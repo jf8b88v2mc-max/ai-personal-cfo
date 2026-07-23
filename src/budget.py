@@ -22,39 +22,35 @@ def load_budget(filepath: str) -> pd.DataFrame:
     )
 
     return budget
-
-def budget_vs_actual(
-    budget: pd.DataFrame,
-    transactions: pd.DataFrame,
-) -> pd.DataFrame:
-    """Compare budget with actual expenses by category."""
-
+def budget_vs_actual(budget_df, transactions_df):
     actual = (
-        transactions.groupby("Category", as_index=False)
-        .agg(
-            Actual=("Expense", "sum"),
-        )
+        transactions_df.groupby("Category", as_index=False)["Expense"]
+        .sum()
+        .rename(columns={"Expense": "Actual"})
     )
 
-    comparison = budget.merge(
+    comparison = budget_df.merge(
         actual,
         on="Category",
         how="left",
     )
 
-    comparison["Actual"] = (
-        comparison["Actual"]
-        .fillna(0)
-    )
+    comparison["Actual"] = comparison["Actual"].fillna(0)
 
     comparison["Variance"] = (
-        comparison["Budget"] - comparison["Actual"]
+        comparison["Actual"] - comparison["Budget"]
     )
 
-    comparison["Variance %"] = (
-        comparison["Variance"] / comparison["Budget"]
+    comparison["Variance %"] = 0.0
+
+    has_budget = comparison["Budget"] > 0
+
+    comparison.loc[has_budget, "Variance %"] = (
+        comparison.loc[has_budget, "Variance"]
+        / comparison.loc[has_budget, "Budget"]
     )
 
     return comparison.sort_values(
-        "Variance"
+        "Variance",
+        ascending=False,
     )

@@ -1,13 +1,20 @@
 import streamlit as st
 
 import plotly.express as px
-
+from src.budget import (
+    load_budget,
+    budget_vs_actual,
+)
 from src.load_data import load_transactions
 from src.clean_data import clean_transactions
 from src.categorise import categorise_transactions
 from src.analysis import (
     calculate_summary,
     category_summary,
+    monthly_cashflow_summary,
+    filter_by_month,
+    filter_by_category,
+    top_transactions,
 )
 
 st.set_page_config(
@@ -34,7 +41,42 @@ else:
     )
 df = clean_transactions(df)
 df = categorise_transactions(df)
+budget_df = load_budget(
+    "data/raw/monthly_budget.csv"
+)
+budget_comparison = budget_vs_actual(
+    budget_df,
+    df,
+)
+display_budget = budget_comparison.copy()
 
+display_budget["Variance %"] = (
+    display_budget["Variance %"]
+    .map("{:.1%}".format)
+)
+
+months = sorted(df["Month"].unique())
+
+selected_month = st.sidebar.selectbox(
+    "Select Month",
+    ["All"] + months,
+)
+
+df = filter_by_month(
+    df,
+    selected_month,
+)
+categories = sorted(df["Category"].unique())
+
+selected_category = st.sidebar.selectbox(
+    "Select Category",
+    ["All"] + categories,
+)
+
+df = filter_by_category(
+    df,
+    selected_category,
+)
 summary = calculate_summary(df)
 
 # KPI Cards
@@ -67,25 +109,66 @@ st.subheader("Transactions")
 st.dataframe(df, use_container_width=True)
 
 st.divider()
+left, right = st.columns(2)
 
-st.subheader("Expenses by Category")
+with left:
+    st.subheader("Expenses by Category")
 
-category_df = category_summary(df)
+    category_df = category_summary(df)
 
-fig = px.bar(
-    category_df,
-    x="Category",
-    y="Expenses",
-    title="Spending by Category"
-)
+    fig = px.bar(
+        category_df,
+        x="Category",
+        y="Expenses",
+    )
 
-st.plotly_chart(
-    fig,
-    use_container_width=True
-)
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+    )
+
+with right:
+    st.subheader("Top 10 Expenses")
+
+    top_df = top_transactions(df)
+
+    st.dataframe(
+        top_df,
+        hide_index=True,
+        use_container_width=True,
+    )
+
+    st.divider()
+
+st.subheader("Filtered Transactions")
 
 st.dataframe(
-    category_df,
-    use_container_width=True
+    df,
+    use_container_width=True,
+    hide_index=True,
+)
 
+st.divider()
+
+st.subheader("Budget vs Actual")
+
+st.dataframe(
+    display_budget,
+    use_container_width=True,
+    hide_index=True,
+    column_config={
+        "Budget": st.column_config.NumberColumn(
+            "Budget",
+            format="$%.2f",
+        ),
+        "Actual": st.column_config.NumberColumn(
+            "Actual",
+            format="$%.2f",
+        ),
+        "Variance": st.column_config.NumberColumn(
+            "Variance",
+            format="$%.2f",
+        ),
+        
+    },
 )

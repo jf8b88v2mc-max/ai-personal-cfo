@@ -1,7 +1,9 @@
+from src.pdf_loader import parse_pdf_transactions
 import streamlit as st
 
 from src.insights import generate_insights
-
+from src.chat import answer_financial_question
+from src.ai_chat import answer_with_ai
 
 import plotly.express as px
 from src.budget import (
@@ -31,14 +33,56 @@ st.title("💰 AI Personal CFO")
 
 uploaded_file = st.file_uploader(
     "Upload your bank transactions",
-    type="csv"
+    type=["csv", "pdf"],
 )
+
+if uploaded_file is not None:
+    file_extension = uploaded_file.name.lower().split(".")[-1]
+
+    try:
+        if file_extension == "csv":
+            df = load_transactions(uploaded_file)
+
+        elif file_extension == "pdf":
+            df = parse_pdf_transactions(uploaded_file)
+
+        else:
+            st.error("Unsupported file type.")
+            st.stop()
+
+    except Exception as error:
+        st.error(f"Unable to load the statement: {error}")
+        st.stop()
+
+else:
+    df = load_transactions(
+        "data/raw/sample_transactions.csv"
+    )
+
+df = clean_transactions(df)
+df = categorise_transactions(df)
 
 st.header("Financial Summary")
 
 # Load data
 if uploaded_file is not None:
-    df = load_transactions(uploaded_file)
+
+    file_extension = uploaded_file.name.lower().split(".")[-1]
+
+    try:
+        if file_extension == "csv":
+            df = load_transactions(uploaded_file)
+
+        elif file_extension == "pdf":
+            df = parse_pdf_transactions(uploaded_file)
+
+        else:
+            st.error("Unsupported file type.")
+            st.stop()
+
+    except Exception as error:
+        st.error(f"Unable to load the statement: {error}")
+        st.stop()
 else:
     df = load_transactions(
         "data/raw/sample_transactions.csv"
@@ -193,3 +237,25 @@ with st.container(border=True):
 
     for insight in financial_insights:
         st.markdown(f"- {insight}")
+
+st.divider()
+
+st.divider()
+
+st.subheader("Ask Your AI Personal CFO")
+
+question = st.text_input(
+    "Ask a question about your finances",
+    placeholder="For example: Where could I reduce spending?",
+)
+
+if question:
+    with st.spinner("Analysing your finances..."):
+        answer = answer_with_ai(
+            question,
+            summary,
+            budget_comparison,
+            largest_expenses,
+        )
+
+    st.info(answer)
